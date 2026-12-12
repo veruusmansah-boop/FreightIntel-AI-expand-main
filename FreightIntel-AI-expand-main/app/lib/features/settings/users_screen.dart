@@ -6,7 +6,6 @@ import '../../core/widgets/pressable.dart';
 import '../../core/widgets/screen_header.dart';
 import 'settings_repository.dart';
 
-/// Kelola pengguna per perusahaan (FR-USR-01).
 class UsersScreen extends StatefulWidget {
   const UsersScreen({super.key});
 
@@ -207,121 +206,105 @@ class _UsersScreenState extends State<UsersScreen> {
         child: Column(
           children: [
             ScreenHeader(
-              'Pengguna',
-              subtitle: '${_repo.users.where((u) => u.aktif).length} aktif',
+              'Manajemen User',
+              subtitle:
+                  'Kelola semua akun pengguna, hak akses, dan status aktif.',
               action: HeaderAction(
                   icon: IconsaxPlusBold.add,
-                  label: 'Undang pengguna',
+                  label: 'Tambah User',
                   onTap: _tambah),
             ),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
                 children: [
+                  // Filter bar
                   Row(
                     children: [
-                      for (final f in ['Semua', 'Aktif', 'Nonaktif'])
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: Pressable(
-                            onTap: () => setState(() => _filter = f),
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 160),
-                              curve: kEaseOut,
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 7),
-                              decoration: BoxDecoration(
-                                color: _filter == f
-                                    ? AppColors.ink
-                                    : AppColors.surface,
-                                borderRadius:
-                                    BorderRadius.circular(AppRadii.pill),
-                                boxShadow:
-                                    _filter == f ? null : AppShadows.soft,
-                              ),
-                              child: Text(f,
-                                  style: TextStyle(
-                                      color: _filter == f
-                                          ? Colors.white
-                                          : AppColors.muted,
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w700)),
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            borderRadius:
+                                BorderRadius.circular(AppRadii.input),
+                          ),
+                          child: DropdownButtonHideUnderline(
+                            child: DropdownButton<String>(
+                              value: _filter,
+                              isExpanded: true,
+                              items: ['Semua', 'Aktif', 'Nonaktif']
+                                  .map((e) => DropdownMenuItem(
+                                      value: e, child: Text(e)))
+                                  .toList(),
+                              onChanged: (v) =>
+                                  setState(() => _filter = v!),
                             ),
                           ),
                         ),
+                      ),
+                      const SizedBox(width: 12),
+                      Text('Menampilkan ${rows.length} user',
+                          style: const TextStyle(
+                              color: AppColors.muted, fontSize: 12.5)),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  if (rows.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 32),
-                      child: Center(
-                        child: Text('Tidak ada pengguna di filter ini.',
-                            style: TextStyle(
-                                color: AppColors.muted, fontSize: 13)),
-                      ),
-                    )
-                  else
-                    for (final u in rows)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: AppCard(
-                          onTap: () => _aksi(u),
-                          child: Row(
+                  const SizedBox(height: 16),
+                  // Tabel
+                  AppCard(
+                    padding: const EdgeInsets.all(0),
+                    child: Column(
+                      children: [
+                        // Header Tabel
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 12),
+                          decoration: const BoxDecoration(
+                            color: AppColors.surfaceAlt,
+                            borderRadius: BorderRadius.vertical(
+                                top: Radius.circular(AppRadii.card)),
+                          ),
+                          child: const Row(
                             children: [
-                              Container(
-                                width: 44,
-                                height: 44,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: u.aktif
-                                      ? AppColors.greenSoft
-                                      : AppColors.surfaceAlt,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Text(u.initials,
-                                    style: numStyle(
-                                        size: 14,
-                                        color: u.aktif
-                                            ? AppColors.greenInk
-                                            : AppColors.muted)),
-                              ),
-                              const SizedBox(width: 12),
                               Expanded(
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
-                                  children: [
-                                    Text(u.nama,
-                                        style: numStyle(size: 14.5)),
-                                    const SizedBox(height: 2),
-                                    Text('${u.peran} · ${u.cabang}',
-                                        style: const TextStyle(
-                                            color: AppColors.muted,
-                                            fontSize: 12)),
-                                  ],
-                                ),
-                              ),
-                              if (!u.aktif)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 9, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.lossSoft,
-                                    borderRadius: BorderRadius.circular(
-                                        AppRadii.pill),
-                                  ),
-                                  child: const Text('Nonaktif',
-                                      style: TextStyle(
-                                          color: AppColors.loss,
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w700)),
-                                ),
+                                  flex: 3,
+                                  child: Text('INFORMASI USER',
+                                      style: _headerStyle)),
+                              Expanded(
+                                  flex: 2,
+                                  child:
+                                      Text('ROLE', style: _headerStyle)),
+                              Expanded(
+                                  flex: 2,
+                                  child:
+                                      Text('CABANG', style: _headerStyle)),
+                              Expanded(
+                                  flex: 2,
+                                  child:
+                                      Text('STATUS', style: _headerStyle)),
+                              Expanded(
+                                  flex: 2,
+                                  child:
+                                      Text('AKSI', style: _headerStyle)),
                             ],
                           ),
                         ),
-                      ),
-                  const SizedBox(height: 4),
+                        // Isi Tabel
+                        if (rows.isEmpty)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 32),
+                            child: Center(
+                              child: Text('Tidak ada pengguna di filter ini.',
+                                  style: TextStyle(
+                                      color: AppColors.muted, fontSize: 13)),
+                            ),
+                          )
+                        else
+                          for (final u in rows) _userRow(u),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
                   const DemoNote(
                       text:
                           'Ketuk pengguna untuk ubah peran atau nonaktifkan. Tersimpan sementara.'),
@@ -333,4 +316,124 @@ class _UsersScreenState extends State<UsersScreen> {
       ),
     );
   }
+
+  Widget _userRow(AppUser u) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.line, width: 1)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            flex: 3,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(u.nama,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w700, fontSize: 13.5)),
+                const SizedBox(height: 2),
+                Text(u.email,
+                    style: const TextStyle(
+                        color: AppColors.muted, fontSize: 11.5)),
+              ],
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Container(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: _roleColor(u.peran).withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(AppRadii.pill),
+              ),
+              child: Text(
+                u.peran.toUpperCase(),
+                style: TextStyle(
+                  color: _roleColor(u.peran),
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Text(u.cabang,
+                style: const TextStyle(fontSize: 12.5)),
+          ),
+          Expanded(
+            flex: 2,
+            child: Row(
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: u.aktif ? AppColors.green : AppColors.loss,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(u.aktif ? 'Aktif' : 'Nonaktif',
+                    style: TextStyle(
+                        color: u.aktif ? AppColors.green : AppColors.loss,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600)),
+              ],
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Row(
+              children: [
+                Pressable(
+                  onTap: () => _aksi(u),
+                  child: const Icon(IconsaxPlusLinear.edit,
+                      size: 18, color: AppColors.muted),
+                ),
+                const SizedBox(width: 12),
+                Pressable(
+                  onTap: () {
+                    setState(() {
+                      final i = _repo.users.indexOf(u);
+                      if (i >= 0) _repo.users.removeAt(i);
+                    });
+                  },
+                  child: const Icon(IconsaxPlusLinear.trash,
+                      size: 18, color: AppColors.loss),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Color _roleColor(String role) {
+    switch (role) {
+      case 'Owner':
+      case 'Super Admin':
+        return Colors.purple;
+      case 'Finance':
+        return Colors.blue;
+      case 'Operasional':
+        return Colors.orange;
+      case 'Sales':
+        return Colors.teal;
+      default:
+        return Colors.grey;
+    }
+  }
 }
+
+const _headerStyle = TextStyle(
+  fontSize: 11,
+  fontWeight: FontWeight.w700,
+  color: AppColors.muted,
+  letterSpacing: 0.5,
+);

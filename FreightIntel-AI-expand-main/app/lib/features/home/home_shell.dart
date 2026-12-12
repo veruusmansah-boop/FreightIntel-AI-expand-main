@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import '../../core/network/api_client.dart';
 import '../../core/widgets/app_bottom_nav.dart';
 import '../dashboard/dashboard_screen.dart';
-import '../shipments/shipments_screen.dart';
-import '../finance/finance_screen.dart';
+import '../combined/combined_screen.dart';
 import '../insight/insight_screen.dart';
 
 class HomeShell extends StatefulWidget {
@@ -15,22 +15,45 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   late int _index = widget.initialIndex;
+  late final List<int> _allowedIndices;
 
-  static const _screens = [
+  static const List<Widget> _screens = [
     DashboardScreen(),
-    ShipmentsScreen(),
-    FinanceScreen(),
+    CombinedScreen(), // Gabungan Shipments & Finance
     InsightScreen(),
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _setupAllowedIndices();
+  }
+
+  void _setupAllowedIndices() {
+    final role = ApiClient.instance.currentUser?['role'] as String? ?? 'Staff';
+
+    final allowed = <int>[0, 1, 2]; // Semua role bisa akses Dashboard, Combined, Insight
+
+    _allowedIndices = allowed;
+
+    if (!_allowedIndices.contains(widget.initialIndex)) {
+      _index = 0;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      extendBody: true, // konten mengalir di belakang nav mengambang
+      extendBody: true,
       body: IndexedStack(index: _index, children: _screens),
       bottomNavigationBar: AppBottomNav(
         index: _index,
-        onSelect: (v) => setState(() => _index = v),
+        allowedIndices: _allowedIndices,
+        onSelect: (v) {
+          if (_allowedIndices.contains(v)) {
+            setState(() => _index = v);
+          }
+        },
       ),
     );
   }

@@ -4,17 +4,16 @@ import 'package:iconsax_plus/iconsax_plus.dart';
 import '../theme/app_theme.dart';
 import 'pressable.dart';
 
-/// Bottom nav kapsul mengambang. Slot sama rata. Item aktif ditandai lewat
-/// bobot ikon (filled vs outline) + warna + garis indikator kecil, bukan
-/// kotak/blob berwarna. Perbedaan bukan hanya warna (aksesibel).
 class AppBottomNav extends StatelessWidget {
   final int index;
   final ValueChanged<int> onSelect;
+  final List<int> allowedIndices;
 
   const AppBottomNav({
     super.key,
     required this.index,
     required this.onSelect,
+    this.allowedIndices = const [0, 1, 2],
   });
 
   @override
@@ -33,14 +32,15 @@ class AppBottomNav extends StatelessWidget {
           ),
           child: Row(
             children: [
-              _item(0, IconsaxPlusBold.element_3,
-                  IconsaxPlusLinear.element_3, 'Dashboard'),
-              _item(1, IconsaxPlusBold.truck,
-                  IconsaxPlusLinear.truck, 'Shipments'),
-              _item(2, IconsaxPlusBold.empty_wallet,
-                  IconsaxPlusLinear.empty_wallet, 'Finance'),
-              _item(3, IconsaxPlusBold.lamp_charge,
-                  IconsaxPlusLinear.lamp_charge, 'Insight'),
+              if (allowedIndices.contains(0))
+                _item(0, IconsaxPlusBold.element_3,
+                    IconsaxPlusLinear.element_3, 'Dashboard'),
+              if (allowedIndices.contains(1))
+                _item(1, IconsaxPlusBold.truck,
+                    IconsaxPlusLinear.truck, 'Operasional'),
+              if (allowedIndices.contains(2))
+                _item(2, IconsaxPlusBold.lamp_charge,
+                    IconsaxPlusLinear.lamp_charge, 'Insight'),
             ],
           ),
         ),
@@ -76,7 +76,6 @@ class AppBottomNav extends StatelessWidget {
                     fontWeight: active ? FontWeight.w700 : FontWeight.w600,
                     color: active ? AppColors.ink : AppColors.muted)),
             const SizedBox(height: 5),
-            // Garis indikator kecil (menandai tab aktif, bukan dekorasi).
             AnimatedContainer(
               duration: const Duration(milliseconds: 240),
               curve: kEaseOut,

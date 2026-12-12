@@ -34,7 +34,6 @@ class _ShipmentsScreenState extends State<ShipmentsScreen> {
   @override
   void initState() {
     super.initState();
-    // Cache: kalau data sudah pernah dimuat, tampil langsung tanpa skeleton.
     if (_repo.hasCache) {
       _items.addAll(_repo.cached);
       _page = (_items.length / ShipmentRepository.pageSize).ceil();
@@ -82,12 +81,10 @@ class _ShipmentsScreenState extends State<ShipmentsScreen> {
           s.client.toLowerCase().contains(q) ||
           s.route.toLowerCase().contains(q);
       final okS = _status == null || s.status == _status;
-      return okQ && okS && !s.arsip; // yang diarsipkan disembunyikan
+      return okQ && okS && !s.arsip;
     }).toList();
   }
 
-  /// Buka detail; saat kembali, ambil versi terbaru dari repo (status/arsip
-  /// bisa berubah di layar Ubah shipment).
   Future<void> _openDetail(Shipment s) async {
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => ShipmentDetailScreen(s)),
@@ -108,7 +105,6 @@ class _ShipmentsScreenState extends State<ShipmentsScreen> {
     setState(() => _items.insert(0, created));
   }
 
-  // Dummy untuk skeleton (bentuk mengikuti kartu asli).
   static const _ghost = Shipment(
       'FI-0000-0000', 'PT Contoh Nama', 'Kota → Kota', 'Trucking',
       'Rp 000 jt', 'Rp 00 jt', true, 'Booking');
@@ -173,7 +169,7 @@ class _ShipmentsScreenState extends State<ShipmentsScreen> {
       child: ListView.builder(
         controller: _scroll,
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 112),
-        itemCount: list.length + 2, // header + footer
+        itemCount: list.length + 2,
         itemBuilder: (context, i) {
           if (i == 0) return _header();
           if (i == list.length + 1) {
@@ -201,6 +197,7 @@ class _ShipmentsScreenState extends State<ShipmentsScreen> {
               children: [
                 Expanded(
                     child: Text('Shipments', style: numStyle(size: 22))),
+                // --- TOMBOL DIPERBARUI ---
                 _AddButton(onTap: _openCreate),
               ],
             ),
@@ -281,14 +278,29 @@ class _AddButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Pressable(
-      semanticLabel: 'Buat shipment',
+      semanticLabel: 'Buat Pengiriman',
       onTap: onTap,
       child: Container(
-        width: 40,
-        height: 40,
-        decoration: const BoxDecoration(
-            color: AppColors.lime, shape: BoxShape.circle),
-        child: const Icon(IconsaxPlusBold.add, color: AppColors.ink, size: 24),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: AppColors.lime,
+          borderRadius: BorderRadius.circular(AppRadii.pill),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(IconsaxPlusBold.add, color: AppColors.ink, size: 18),
+            const SizedBox(width: 6),
+            Text(
+              'Buat Pengiriman',
+              style: TextStyle(
+                color: AppColors.ink,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

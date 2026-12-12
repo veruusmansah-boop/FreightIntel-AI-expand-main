@@ -2,17 +2,6 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 
-/// HTTP client lintas-platform (Android, iOS `.ipa`, & Web/Safari iOS PWA)
-/// berbasis `package:http` menuju backend NestJS (`/api/v1`).
-///
-/// Menangani:
-/// - Resolusi host otomatis: `127.0.0.1:4100` (desktop / iOS / `adb reverse`)
-///   dan `10.0.2.2:4100` (Android emulator default bridge), atau URL server
-///   kustom yang diatur lewat layar Login.
-/// - Header `x-company-id` untuk isolasi multi-perusahaan (PRD BR-10).
-/// - Timeout cepat (`1500ms`) agar saat peranti benar-benar offline (mis. HP
-///   klien tanpa koneksi ke server), repository langsung jatuh ke data
-///   fallback tanpa jeda panjang.
 class ApiClient {
   ApiClient._();
   static final instance = ApiClient._();
@@ -25,6 +14,7 @@ class ApiClient {
   String? _resolvedBase;
   String? accessToken;
   String? companyId;
+  Map<String, dynamic>? currentUser;
   bool lastCallOnline = false;
 
   String get currentBaseUrl => _resolvedBase ?? _candidates.first;
@@ -46,8 +36,6 @@ class ApiClient {
   Future<dynamic> get(String path, {Map<String, String>? query}) =>
       _request('GET', path, query: query);
 
-  /// Unduh berkas biner (mis. laporan PDF/XLSX) memakai sesi yang sama.
-  /// Mengembalikan null bila server tidak terjangkau atau menolak akses.
   Future<Uint8List?> download(String path, {Map<String, String>? query}) async {
     final bases = _resolvedBase != null
         ? <String>[_resolvedBase!, ..._candidates.where((c) => c != _resolvedBase)]
@@ -60,7 +48,6 @@ class ApiClient {
     for (final base in bases) {
       try {
         final uri = Uri.parse('$base$path').replace(queryParameters: query);
-        // Unduhan berkas butuh waktu lebih dari timeout 1500ms permintaan JSON.
         final res = await http
             .get(uri, headers: headers)
             .timeout(const Duration(seconds: 20));
@@ -69,7 +56,7 @@ class ApiClient {
           _resolvedBase ??= base;
           return res.bodyBytes;
         }
-        return null; // 401/403 tidak perlu dicoba ke host lain
+        return null;
       } catch (_) {
         continue;
       }
@@ -86,16 +73,15 @@ class ApiClient {
 
   Future<Map<String, dynamic>?> login(String email, String password) async {
     final res = await post('/auth/login', body: {
-      'email': email.trim().isEmpty ? 'owner@nusantara.co.id' : email.trim(),
-      'password': password.isEmpty ? 'demo1234' : password,
+      'email': email.trim(),
+      'password': password,
     });
     if (res is Map<String, dynamic>) {
       accessToken = res['accessToken'] as String?;
+      print('DEBUG LOGIN: accessToken = $accessToken'); // Debug
       final user = res['user'];
       if (user is Map<String, dynamic>) {
-        // Backend mengirim perusahaan sebagai objek bersarang
-        // (`user.company.id`). Bentuk datar `user.companyId` tetap diterima
-        // supaya klien lama/baru sama-sama jalan.
+        currentUser = user;
         final company = user['company'];
         companyId = company is Map<String, dynamic>
             ? company['id'] as String?
@@ -135,7 +121,8 @@ class ApiClient {
         if (query != null && query.isNotEmpty) {
           uri = uri.replace(queryParameters: query);
         }
-        const timeout = Duration(milliseconds: 1500);
+        // PERBAIKAN: Gunakan Duration(seconds: 10) bukan milliseconds: 10
+        const timeout = Duration(seconds: 10);
         final http.Response res = switch (method) {
           'POST' => await http
               .post(uri, headers: headers, body: encodedBody)
@@ -150,9 +137,14 @@ class ApiClient {
           lastCallOnline = true;
           final text = utf8.decode(res.bodyBytes);
           return text.isEmpty ? null : jsonDecode(text);
+        } else {
+          print('DEBUG REQUEST: ${res.statusCode} untuk $path'); // Debug
+          if (res.statusCode == 401) {
+            print('DEBUG: Token tidak valid atau kedaluwarsa.');
+          }
         }
-      } catch (_) {
-        // Coba kandidat berikutnya atau jatuh ke offline fallback di repository.
+      } catch (e) {
+        print('DEBUG REQUEST ERROR: $e untuk $path'); // Debug
       }
     }
     lastCallOnline = false;

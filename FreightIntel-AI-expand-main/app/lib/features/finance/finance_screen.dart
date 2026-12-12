@@ -197,7 +197,6 @@ class _FinanceScreenState extends State<FinanceScreen> {
     }).toList();
   }
 
-  // Dummy agar skeleton punya bentuk.
   static const _ghost = [
     Invoice('INV/0000/000', 'Memuat · 0000-00-00', '+Rp 000 jt', 'PAID', true),
     Invoice('INV/0000/000', 'Memuat · 0000-00-00', '+Rp 000 jt', 'PAID', true),
@@ -334,7 +333,6 @@ class _FinanceScreenState extends State<FinanceScreen> {
     if (ok == true && mounted) setState(() => _inv = _repo.cached);
   }
 
-  /// Pintasan ke modul keuangan lain yang tidak punya tab sendiri.
   Widget _quickLinks() => SizedBox(
         height: 36,
         child: ListView(
@@ -384,8 +382,6 @@ class _FinanceScreenState extends State<FinanceScreen> {
         ),
       );
 
-  /// Kartu saldo gelap di atas + dock 3 tombol aksi bulat (Deposit/Withdraw/Transfer)
-  /// mengikuti layar kiri Reference Design.
   Widget _buildBalanceVault() {
     return Container(
       clipBehavior: Clip.antiAlias,
@@ -443,27 +439,12 @@ class _FinanceScreenState extends State<FinanceScreen> {
                   borderRadius: BorderRadius.circular(22),
                 ),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    _vaultAction(
-                      label: 'Pemasukan',
-                      icon: IconsaxPlusLinear.card_receive,
-                      highlight: false,
-                      onTap: () {
-                        if (!_loading) _createForType(FinanceEntryType.revenue);
-                      },
-                    ),
-                    _vaultAction(
-                      label: 'Biaya',
-                      icon: IconsaxPlusLinear.card_send,
-                      highlight: false,
-                      onTap: () {
-                        if (!_loading) _createForType(FinanceEntryType.cost);
-                      },
-                    ),
+                    // HANYA TOMBOL CATAT BARU
                     _vaultAction(
                       key: const Key('add-transaction'),
-                      label: 'Catat Baru',
+                      label: 'Catat Transaksi',
                       icon: IconsaxPlusLinear.convert_card,
                       highlight: true,
                       onTap: () {

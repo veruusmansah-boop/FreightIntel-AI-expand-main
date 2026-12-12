@@ -21,8 +21,6 @@ typedef _PData = ({
   String profit,
   String profitFull,
   String sub,
-  // Persentase pertumbuhan. null = tidak ada pembanding, badge disembunyikan.
-  // Tidak pernah diisi angka patokan (lihat AGENTS.md: dilarang angka karangan).
   String? pl,
   bool plUp,
   String? revDelta,
@@ -143,22 +141,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _loadLiveSummary();
   }
 
-  /// Format persen untuk badge. null tetap null supaya badge disembunyikan,
-  /// bukan ditampilkan sebagai "0%" yang menyesatkan.
   static String? _pct(dynamic v) {
     if (v is! num) return null;
     return '${v.abs().toStringAsFixed(1).replaceAll('.', ',')}%';
   }
 
-  /// Periode UI -> nilai yang dimengerti backend (`daily|monthly|yearly`).
   static const _periodApi = ['daily', 'monthly', 'yearly'];
 
-  /// false = angka yang tampil berasal dari data contoh, bukan server.
   bool _live = false;
 
   Future<void> _loadLiveSummary() async {
-    // Muat ketiga periode sekaligus supaya swipe Harian/Bulanan/Tahunan
-    // menampilkan angka server, bukan hanya Bulanan.
     for (var i = 0; i < _periodApi.length; i++) {
       await _loadPeriod(i);
     }
@@ -177,20 +169,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
       }
       if (kpis is Map<String, dynamic>) {
         final base = _periods[idx];
-        final netJt = (kpis['profitJt'] as num?)?.toInt() ?? 789;
-        final revJt = (kpis['revenueJt'] as num?)?.toInt() ?? 3200;
-        final costJt = (kpis['costJt'] as num?)?.toInt() ?? 2400;
-        final arJt = (kpis['receivablesJt'] as num?)?.toInt() ?? 636;
-        final apJt = (kpis['payablesJt'] as num?)?.toInt() ?? 1800;
-        final margin = (kpis['marginPct'] as num?)?.toDouble() ?? 24.6;
-        final activeShp =
-            (res['activeShipmentsCount'] as num?)?.toInt() ?? 20;
+        // --- PERBAIKAN: Backend mengirim dalam satuan JUTA, bukan Rupiah penuh.
+        // Jadi tidak perlu dikali 1.000.000 lagi. Cukup gunakan nilai apa adanya.
+        final netJt = (kpis['profitJt'] as num?)?.toInt() ?? 0;
+        final revJt = (kpis['revenueJt'] as num?)?.toInt() ?? 0;
+        final costJt = (kpis['costJt'] as num?)?.toInt() ?? 0;
+        final arJt = (kpis['receivablesJt'] as num?)?.toInt() ?? 0;
+        final apJt = (kpis['payablesJt'] as num?)?.toInt() ?? 0;
+        final margin = (kpis['marginPct'] as num?)?.toDouble() ?? 0.0;
+        final activeShp = (res['activeShipmentsCount'] as num?)?.toInt() ?? 0;
+
         _periods[idx] = (
           name: base.name,
           dateLabel: base.dateLabel,
           hero: base.hero,
           profit: 'Rp $netJt jt',
-          profitFull: 'Rp ${netJt * 1000}.000',
+          profitFull: 'Rp ${netJt * 1000000}',
           sub:
               'Margin ${margin.toStringAsFixed(1).replaceAll('.', ',')}% · $activeShp shipment',
           pl: _pct(kpis['profitGrowthPct']),
@@ -228,6 +222,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void _goto(int i) => _pc.animateToPage(i, duration: 320.ms, curve: kEaseOut);
 
   void _openProfileSheet(BuildContext context) {
+    // Ambil data user yang login dari ApiClient
+    final user = ApiClient.instance.currentUser;
+    final nama = user?['name'] as String? ?? 'Pengguna';
+    final peran = user?['role'] as String? ?? 'Staff';
+
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -254,7 +253,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Owner · ${SettingsRepository.instance.active.nama}',
+                        Text('$nama · $peran',
                             style: numStyle(size: 15)),
                         const SizedBox(height: 2),
                         const Text('Sesi aktif',
@@ -322,13 +321,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
                 onPressed: () {
                   Navigator.of(ctx).pop();
+                  ApiClient.instance.accessToken = null;
+                  ApiClient.instance.companyId = null;
+                  ApiClient.instance.currentUser = null;
                   Navigator.of(context).pushAndRemoveUntil(
                     MaterialPageRoute(builder: (_) => const LoginScreen()),
                     (route) => false,
                   );
                 },
                 icon: const Icon(IconsaxPlusLinear.logout, size: 18),
-                label: const Text('Keluar dari sesi demo',
+                label: const Text('Keluar',
                     style:
                         TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
               ),
@@ -371,106 +373,108 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  /// Header 1 baris gaya Reference Design ("Hello, Jonathan!" + lonceng + avatar).
-  Widget _header(BuildContext context) => Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _header(BuildContext context) {
+    // Ambil nama depan user yang login dari ApiClient
+    final userName = ApiClient.instance.currentUser?['name'] as String? ?? 'Pengguna';
+    final firstName = userName.split(' ')[0];
+
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              RichText(
+                text: TextSpan(
+                  style: const TextStyle(
+                      fontSize: 20,
+                      color: AppColors.ink,
+                      fontWeight: FontWeight.w500),
+                  children: [
+                    const TextSpan(text: 'Halo, '),
+                    TextSpan(
+                      text: '$firstName!',
+                      style: numStyle(size: 20),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 2),
+              if (_live)
+                const Text('Ringkasan keuangan kargo',
+                    style: TextStyle(color: AppColors.muted, fontSize: 12.5))
+              else
+                Row(
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: const BoxDecoration(
+                          color: AppColors.warning, shape: BoxShape.circle),
+                    ),
+                    const SizedBox(width: 6),
+                    const Text('Angka contoh, belum terhubung server',
+                        style: TextStyle(
+                            color: AppColors.muted, fontSize: 12.5)),
+                  ],
+                ),
+            ],
+          ),
+        ),
+        Pressable(
+          semanticLabel: 'Notifikasi',
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const NotificationScreen()),
+          ),
+          child: Container(
+            width: 42,
+            height: 42,
+            decoration: const BoxDecoration(
+              color: AppColors.surface,
+              shape: BoxShape.circle,
+            ),
+            child: Stack(
+              alignment: Alignment.center,
               children: [
-                RichText(
-                  text: TextSpan(
-                    style: const TextStyle(
-                        fontSize: 20,
-                        color: AppColors.ink,
-                        fontWeight: FontWeight.w500),
-                    children: [
-                      const TextSpan(text: 'Halo, '),
-                      TextSpan(
-                        text: 'Owner!',
-                        style: numStyle(size: 20),
-                      ),
-                    ],
+                const Icon(IconsaxPlusLinear.notification,
+                    color: AppColors.ink, size: 21),
+                Positioned(
+                  right: 10,
+                  top: 10,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                        color: AppColors.loss,
+                        shape: BoxShape.circle,
+                        border:
+                            Border.all(color: AppColors.surface, width: 1.5)),
                   ),
                 ),
-                const SizedBox(height: 2),
-                if (_live)
-                  const Text('Ringkasan keuangan kargo',
-                      style: TextStyle(color: AppColors.muted, fontSize: 12.5))
-                else
-                  Row(
-                    children: [
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: const BoxDecoration(
-                            color: AppColors.warning, shape: BoxShape.circle),
-                      ),
-                      const SizedBox(width: 6),
-                      const Text('Angka contoh, belum terhubung server',
-                          style: TextStyle(
-                              color: AppColors.muted, fontSize: 12.5)),
-                    ],
-                  ),
               ],
             ),
           ),
-          Pressable(
-            semanticLabel: 'Notifikasi',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const NotificationScreen()),
+        ),
+        const SizedBox(width: 10),
+        Pressable(
+          semanticLabel: 'Menu akun & keluar',
+          onTap: () => _openProfileSheet(context),
+          child: Container(
+            width: 42,
+            height: 42,
+            clipBehavior: Clip.antiAlias,
+            decoration: const BoxDecoration(
+              color: AppColors.greenSoft,
+              shape: BoxShape.circle,
             ),
-            child: Container(
-              width: 42,
-              height: 42,
-              decoration: const BoxDecoration(
-                color: AppColors.surface,
-                shape: BoxShape.circle,
-              ),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  const Icon(IconsaxPlusLinear.notification,
-                      color: AppColors.ink, size: 21),
-                  Positioned(
-                    right: 10,
-                    top: 10,
-                    child: Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                          color: AppColors.loss,
-                          shape: BoxShape.circle,
-                          border:
-                              Border.all(color: AppColors.surface, width: 1.5)),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            child: Image.asset(Illus.avatarOwner, fit: BoxFit.cover),
           ),
-          const SizedBox(width: 10),
-          Pressable(
-            semanticLabel: 'Menu akun & keluar',
-            onTap: () => _openProfileSheet(context),
-            child: Container(
-              width: 42,
-              height: 42,
-              clipBehavior: Clip.antiAlias,
-              // Tanpa border putih: di atas bg abu #EFF1F3 cincin putih terbaca
-              // sebagai halo yang janggal. Latar aset = greenSoft, jadi menyatu.
-              decoration: const BoxDecoration(
-                color: AppColors.greenSoft,
-                shape: BoxShape.circle,
-              ),
-              child: Image.asset(Illus.avatarOwner, fit: BoxFit.cover),
-            ),
-          ),
-        ],
-      );
+        ),
+      ],
+    );
+  }
 }
 
-/// Konten satu periode. Di-keep-alive agar swipe balik tak rebuild (anti-lag).
 class _PeriodPage extends StatefulWidget {
   final _PData p;
   final Shipment featured;
@@ -574,16 +578,11 @@ class _PeriodPageState extends State<_PeriodPage>
             MaterialPageRoute(builder: (_) => ShipmentDetailScreen(feat)),
           ),
         ),
-        const SizedBox(height: 14),
-        const Text('Angka contoh, belum terhubung data.',
-            style: TextStyle(color: AppColors.muted, fontSize: 12)),
       ],
     );
   }
 }
 
-/// Kartu berita/sorotan bawah Dashboard mengikuti "Recent Market News" di
-/// layar tengah Reference Design.
 class _FeaturedShipmentNote extends StatelessWidget {
   final Shipment shipment;
   final VoidCallback onTap;
@@ -651,7 +650,6 @@ class _FeaturedShipmentNote extends StatelessWidget {
   }
 }
 
-/// Segmented control periode tanpa track dengan pill aktif gelap mengikuti swipe.
 class _PeriodChips extends StatelessWidget {
   final PageController controller;
   final List<String> items;
@@ -717,9 +715,6 @@ class _PeriodChips extends StatelessWidget {
   }
 }
 
-/// Grafik tren interaktif gaya layar kanan Reference Design:
-/// kurva halus + crosshair garis putus-putus + tooltip gelap berisi
-/// Pendapatan & Biaya per bulan (tap bulan untuk ganti sorotan).
 class _InteractiveTrendCard extends StatefulWidget {
   const _InteractiveTrendCard();
 
@@ -731,7 +726,7 @@ class _InteractiveTrendCardState extends State<_InteractiveTrendCard> {
   static const _months = ['Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov'];
   static const _rev = [1.9, 2.4, 1.8, 2.6, 2.2, 3.2];
   static const _cost = [1.4, 1.8, 1.5, 1.9, 1.7, 2.4];
-  int _selected = 4; // default Okt (seperti posisi crosshair di Reference Design)
+  int _selected = 4;
 
   @override
   Widget build(BuildContext context) {
@@ -920,7 +915,6 @@ class _ReferenceChartPainter extends CustomPainter {
     double py(double v) =>
         padTop + h * (1 - ((v - minV) / (maxV - minV)).clamp(0.0, 1.0));
 
-    // Grid halus
     final gridPaint = Paint()
       ..color = AppColors.line.withValues(alpha: 0.65)
       ..strokeWidth = 1;
@@ -929,7 +923,6 @@ class _ReferenceChartPainter extends CustomPainter {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
     }
 
-    // Kurva cubic mulus
     final path = Path()..moveTo(px(0), py(values[0]));
     for (var i = 0; i < values.length - 1; i++) {
       final x0 = px(i);
@@ -966,7 +959,6 @@ class _ReferenceChartPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round,
     );
 
-    // Crosshair garis putus-putus pada titik terpilih (ikut Reference Design)
     final sx = px(selectedIndex);
     final sy = py(values[selectedIndex]);
     final dashPaint = Paint()
@@ -981,7 +973,6 @@ class _ReferenceChartPainter extends CustomPainter {
           dashPaint);
     }
 
-    // Titik aktif hijau + cincin putih
     canvas.drawCircle(Offset(sx, sy), 6.5, Paint()..color = Colors.white);
     canvas.drawCircle(Offset(sx, sy), 4.5, Paint()..color = AppColors.green);
   }

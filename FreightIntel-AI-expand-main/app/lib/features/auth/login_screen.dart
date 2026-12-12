@@ -14,9 +14,8 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _emailCtrl =
-      TextEditingController(text: 'owner@nusantara.co.id');
-  final _passCtrl = TextEditingController(text: 'demo1234');
+  final _emailCtrl = TextEditingController();
+  final _passCtrl = TextEditingController();
   bool _loading = false;
 
   @override

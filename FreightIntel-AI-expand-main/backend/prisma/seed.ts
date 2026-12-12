@@ -1,8 +1,15 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
+import { PrismaPg } from '@prisma/adapter-pg'; // 1. Tambahkan import ini
 
-const prisma = new PrismaClient();
+// 2. Buat adapter dan instance PrismaClient
+const connectionString = process.env.DATABASE_URL!;
+const adapter = new PrismaPg({ connectionString });
+const prisma = new PrismaClient({ adapter });
+
 const dec = (n: number | string) => new Prisma.Decimal(n);
+
+// ... sisa kode di bawahnya tetap sama ...
 
 async function main() {
   console.log('🌱 Seeding FreightIntel AI PostgreSQL database...');
